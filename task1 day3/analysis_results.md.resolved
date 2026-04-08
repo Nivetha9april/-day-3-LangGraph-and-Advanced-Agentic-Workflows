@@ -1,0 +1,41 @@
+# Code Audit & Observability Report
+**File Analyzed:** `task2 day3/main.py` 
+
+## 1. Code Quality Assessment
+**Overall Rating: 7/10 (Good, but needs polish)**
+
+### ✅ What it does well:
+1. **Clean Graph Design**: The use of LangGraph is well-structured. Creating clear, separated python functions (`analyze_sentiment`, `positive_node`, `negative_node`) to act as graph nodes is a fundamental best practice.
+2. **State Typing**: Your `WorkflowState` uses `TypedDict`, which secures the pipeline and avoids accidental typos in graph payloads.
+3. **Graceful Routing**: `route_by_sentiment` handles the conditional branching safely using `.get("sentiment", "")`, which provides a fallback if the graph state gets corrupted.
+
+### ⚠️ Areas for Improvement:
+1. **Module-Level Model Instantiation (Critical Warning)**: 
+   ```python
+   sentiment_analyzer = pipeline("sentiment-analysis")
+   ```
+   Because you load the HuggingFace model in the global scope (line 14), the model instantly attempts to load into RAM whenever *anyone* imports this file. If you ever use this as an API, it will bottleneck server startup heavily. **Fix:** Use a lazy-loading mechanism or wrap model instantiation into a singleton function.
+2. **Error Handling (Missing)**: If a user sends a string exceeding the max token length for the transformers model, `analyzer(text)` will hard-crash. You should wrap line 20 in a `try...except` block and handle the failure by returning an "error node/fallback" state.
+3. **Hard-coded Routing Values**: The string constants `"POSITIVE"`, `"NEGATIVE"`, and node names are repeated across the codebase. Refactoring them to an `Enum` class is safer for long-term scalability.
+
+---
+
+## 2. Observability & Tracing Assessment
+**Overall Rating: 2/10 (Requires immediate attention)**
+
+### ✅ What it does well:
+- It prints `print(f"Detected sentiment: {sentiment_label}")` meaning at least we know what the model thought.
+
+### ⚠️ Areas for Improvement:
+1. **No System Telemetry**: There's no way to track how long `analyze_sentiment` takes versus how long the routing takes. In ML pipelines, execution-time tracking per node is crucial.
+2. **Missing LangSmith Integration**: `langgraph` thrives perfectly on `langsmith`. You are flying blind. Since this pipeline performs complex sentiment routing, tracing *every single run* to an observability platform allows you to identify edge cases where the LLM routes incorrectly. 
+3. **No Centralized Logging**: Standard Python `print()` statements are not sufficient for a production microservice. You should migrate `print(...)` to native python `logging` or rich log structures.
+
+> [!TIP]
+> **To fix observability in 2 lines:**
+> ```python
+> import os
+> os.environ["LANGCHAIN_TRACING_V2"] = "true"
+> os.environ["LANGCHAIN_PROJECT"] = "SentimentGraph"
+> ```
+> Adding these variables will instantly bridge your `StateGraph` dynamically to LangSmith, providing deep insights without altering your graph.

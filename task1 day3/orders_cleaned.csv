@@ -1,0 +1,7 @@
+order_id,product,price,quantity,total
+1,Shirt,500.0,2,1000.0
+2,Shoes,1500.0,1,1500.0
+4,Bag,800.0,2,1600.0
+6,Laptop,2000.0,1,2000.0
+7,Cap,300.0,3,900.0
+8,Bottle,100.0,5,500.0

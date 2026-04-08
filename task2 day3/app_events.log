@@ -1,0 +1,13 @@
+2026-04-08 14:06:46,306 - WorkflowBackend - INFO - Initializing Hugging Face sentiment-analysis pipeline...
+2026-04-08 14:06:48,912 - WorkflowBackend - INFO - Sentiment pipeline initialized securely.
+2026-04-08 14:06:48,913 - WorkflowBackend - INFO - Building LangGraph StateGraph Architecture...
+2026-04-08 14:06:48,921 - WorkflowBackend - INFO - Workflow compiled successfully and ready for invocation.
+2026-04-08 14:07:16,453 - FrontendUI - INFO - Starting workflow UI processing sequence...
+2026-04-08 14:07:16,459 - WorkflowBackend - INFO - Invoking LangGraph execution pipeline...
+2026-04-08 14:07:16,483 - WorkflowBackend - INFO - Executing [analyze_sentiment] node. Input text length: 6 chars.
+2026-04-08 14:07:19,028 - WorkflowBackend - INFO - Model prediction successful: NEGATIVE (Confidence Score: 0.9998)
+2026-04-08 14:07:19,028 - WorkflowBackend - INFO - Executing [route_by_sentiment] edge. State evaluation: 'NEGATIVE'
+2026-04-08 14:07:19,028 - WorkflowBackend - INFO - Routing -> negative_node
+2026-04-08 14:07:19,029 - WorkflowBackend - INFO - Executing [negative_node].
+2026-04-08 14:07:19,030 - WorkflowBackend - INFO - LangGraph execution finished.
+2026-04-08 14:07:19,030 - FrontendUI - INFO - Frontend received payload! Backend execution took: 2.5711 seconds.

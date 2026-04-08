@@ -1,0 +1,74 @@
+# Observability & Telemetry Report: Sentiment AI Router
+
+This report assesses the current observability of your `Sentiment Routing App` and provides a strategic roadmap for instrumenting logging, tracing, and metric collection using standard Python and LangSmith.
+
+## 1. Current State
+**Status:** Minimal 🔴
+
+Currently, the application relies on visual feedback in the UI and a single `print()` statement in `main.py` (`print(f"Detected sentiment: {sentiment_label}")`). 
+
+**Risks of the current state:**
+* **No Historical Logs:** If a bug occurs, there is no log file to trace the error back to its source.
+* **Invisible Bottlenecks:** There's no metric telling you how long `sentiment_analyzer` takes to execute. If the Hugging Face model starts performing poorly, you won't easily notice until users complain.
+* **No Graph Traces:** If LangGraph incorrectly routes a node, there is no visualization or trace showing the previous system state to understand *why* the conditional edge failed.
+
+## 2. Recommendation 1: Tracing with LangSmith
+Since your application is built on top of **LangGraph**, the absolute best-in-class tool for observability is **LangSmith**. It is natively integrated into LangGraph and requires almost zero code changes.
+
+**What it gives you:**
+* Visual node-to-node execution paths.
+* Execution latency for every step.
+* A complete snapshot of the `WorkflowState` before and after every routing decision.
+
+**How to implement:**
+1. Create an account at [smith.langchain.com](https://smith.langchain.com/).
+2. Run your application with the following environment variables:
+   ```bash
+   # Windows PowerShell
+   $env:LANGCHAIN_TRACING_V2="true"
+   $env:LANGCHAIN_API_KEY="your-api-key"
+   $env:LANGCHAIN_PROJECT="Sentiment Router Project"
+   ```
+   No modifications to `main.py` are needed! Because you compiled your app with `app = workflow.compile()`, LangChain's underlying framework will automatically detect these environment variables and emit traces to the cloud.
+
+## 3. Recommendation 2: Implementing Python Logging
+Your Streamlit server runs independently and can benefit from native Python structured logging rather than standard output (`print`).
+
+**How to implement:**
+Modify the top of `main.py` to configure the logger:
+```python
+import logging
+
+# Configure logger
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler("app_events.log"),
+        logging.StreamHandler()
+    ]
+)
+logger = logging.getLogger("WorkflowBackend")
+```
+
+Then, replace the `print()` functionality in your node:
+```python
+def analyze_sentiment(state: WorkflowState):
+    logger.info(f"Starting sentiment analysis for input length: {len(state['input_text'])}")
+    
+    result = sentiment_analyzer(state["input_text"])[0]
+    sentiment_label = result["label"].upper()
+    
+    logger.info(f"Analysis complete. Sentiment resolved to: {sentiment_label}")
+    return {"sentiment": sentiment_label}
+```
+
+## 4. Recommendation 3: User Interaction Telemetry
+To figure out if users like your dashboard, you might want to observe *how* they use it. 
+* Add `time.perf_counter()` inside your `app.py` execution block to log how long the frontend takes to respond.
+* Log a warning inside `app.py` if the user submits empty text. This will help you find UI friction points.
+
+---
+
+> [!IMPORTANT]
+> The highest priority observability step is setting up the `LANGCHAIN_TRACING_V2` environment variable. This unlocks 90% of your requested observability entirely for free natively with LangGraph!

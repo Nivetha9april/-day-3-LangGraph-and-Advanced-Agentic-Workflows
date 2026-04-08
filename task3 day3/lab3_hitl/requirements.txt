@@ -1,0 +1,11 @@
+langgraph
+langchain
+langsmith
+fastapi
+uvicorn
+python-dotenv
+pylint
+black
+pydantic
+pytest
+httpx

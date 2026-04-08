@@ -1,0 +1,25 @@
+# Virtual environments
+venv/
+env/
+.env
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IDEs and Editors
+.vscode/
+.idea/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Any extra files containing sensitive API keys or credentials
+*_key.txt
+credentials.json
+api_keys.py

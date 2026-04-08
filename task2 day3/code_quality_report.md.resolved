@@ -1,0 +1,55 @@
+# Code Quality Report: Sentiment Routing App
+
+This report evaluates the current codebase for the Sentiment Routing App, which is comprised of `main.py` (the LangGraph backend) and `app.py` (the Streamlit UI).
+
+## 1. Project Architecture & Separation of Concerns
+**Status:** Excellent 🟢
+
+You have effectively separated your business logic from the user interface. 
+* `main.py` focuses purely on state management, workflow definition, and calling the Hugging Face transformer pipeline.
+* `app.py` strictly manages the interface, state presentation, and user interactions without mingling any underlying workflow execution syntax. 
+
+**Why this is good:** If you ever decide to replace Streamlit with FastAPI or another framework, you won't need to change `main.py` at all!
+
+## 2. Type Hinting and Data Structures
+**Status:** Good 🟢
+
+* **TypedDict usage:** Employing `TypedDict` for the `WorkflowState` in `main.py` enforces a structured, clearly-defined schema. This is highly recommended for LangGraph `StateGraph` initializations because it guarantees that nodes conform to exact keys (`input_text`, `sentiment`, `response`).
+
+## 3. Performance & Resource Management
+**Status:** Good 🟢 (with minor caveats)
+
+* **Module-level Model Instantiation:** In `main.py`, you opted to load the `pipeline("sentiment-analysis")` at the module level (line 14). This was a smart choice! Because Python caches modules in `sys.modules`, this guarantees the 250MB+ Hugging Face model is loaded into memory only **once** during the application startup, rather than reloading it every single time a user clicks the "Analyze" button in Streamlit.
+* **Streamlit Caching:** While relying on Python module caching works perfectly here, the Streamlit-native way to handle large machine learning models is using `@st.cache_resource`. This becomes an explicit necessity as you scale the app and start passing the model explicitly into components.
+
+## 4. Error Handling and Edge Cases
+**Status:** Fair 🟡
+
+* **UI Guardrails:** You've correctly added a check in `app.py` (`if not input_text.strip():`) to prevent users from analyzing blank text. This saves unnecessary processing power and prevents the Hugging Face model from throwing empty sequence errors.
+* **Missing Try-Except Blocks:** In `main.py`, if the `sentiment_analyzer` fails (e.g., due to memory exhaustion or unexpected input characters), the application will crash. Wrapping the execution in a basic `try...except` block would make it completely fault-tolerant.
+
+## 5. Potential Improvements & Action Items
+
+To take this from a "beginner-friendly" app to a "production-ready" project, consider the following enhancements:
+
+1. **Replace Print Statements with Logging:**
+   Instead of using `print(f"Detected sentiment: {sentiment_label}")`, transition to Python's built-in `logging` module. This provides timestamps and severity logs (INFO, WARNING, ERROR) which are indispensable for debugging in production.
+2. **Add Exception Handling to Workflow:**
+   ```python
+   def analyze_sentiment(state: WorkflowState):
+       try:
+           text = state["input_text"]
+           result = sentiment_analyzer(text)[0]
+           sentiment_label = result["label"].upper()
+           return {"sentiment": sentiment_label}
+       except Exception as e:
+           # Fallback logic
+           return {"sentiment": "UNKNOWN"}
+   ```
+3. **Environment Management:**
+   Consider adding a `requirements.txt` containing the `pip install` packages and their exact versions so anyone cloning your codebase can set up the environment in one command (`pip install -r requirements.txt`).
+
+---
+
+> [!TIP]
+> Overall, the codebase is clean, highly readable, and does an excellent job demonstrating conditional routing with AI graphs!
